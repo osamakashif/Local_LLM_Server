@@ -1,13 +1,26 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from schemas import ChatRequest, ChatResponse
-from model_loader import generate_chat_response, generate_chat_stream
+from model_loader import ACTIVE_MODEL_NAME, generate_chat_response, generate_chat_stream
 
 router = APIRouter()
 
 @router.get("/health")
 def health_check():
     return {"status": "online"}
+
+@router.get("/v1/models")
+def list_models():
+    return {
+        "object": "list",
+        "data": [
+            {
+                "id": ACTIVE_MODEL_NAME,
+                "object": "model",
+                "owned_by": "local"
+            }
+        ]
+    }
 
 @router.post("/v1/chat/completions", response_model=ChatResponse)
 def chat_endpoint(request: ChatRequest):

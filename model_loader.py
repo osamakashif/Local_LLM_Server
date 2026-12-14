@@ -1,15 +1,18 @@
 import threading
 from typing import Iterator
 from llama_cpp import Llama
+import config
+from model_downloader import resolve_model_path
 
-# Lock ensures only one thread accesses the model at a time
 model_lock = threading.Lock()
+model_path = resolve_model_path()
+ACTIVE_MODEL_NAME = model_path.name
 
-print("Loading model into memory...")
+print(f"Loading {ACTIVE_MODEL_NAME} into memory...")
 llm = Llama(
-    model_path="./models/Qwen3.5-4B-Q5_K_M.gguf",
-    n_ctx=4096,
-    n_gpu_layers=-1,
+    model_path=str(model_path),
+    n_ctx=config.N_CTX,
+    n_gpu_layers=config.N_GPU_LAYERS,
     verbose=False
 )
 print("Model loaded successfully!")
