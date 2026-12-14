@@ -1,0 +1,105 @@
+import shutil
+import urllib.request
+from pathlib import Path
+import config
+
+SAFETY_BUFFER_BYTES = 500 * 1024 * 1024  # 500 MB free space buffer
+GGUF_FILE_SIGNATURE = b"GGUF"
+
+def _build_request(url: str, method: str = "GET") -> urllib.request.Request:
+    headers = {}
+    if config.DOWNLOAD_API_TOKEN:
+        headers["Authorization"] = f"Bearer {config.DOWNLOAD_API_TOKEN}"
+    return urllib.request.Request(url, headers=headers, method=method)
+
+def _is_valid_gguf(file_path: Path) -> bool:
+    try:
+        with open(file_path, "rb") as f:
+            return f.read(4) == GGUF_FILE_SIGNATURE
+    except Exception:
+        return False
+
+def _has_enough_disk_space(url: str, target_dir: Path) -> bool:
+    try:
+        req = _build_request(url, method="HEAD")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            content_length = resp.headers.get("Content-Length")
+            if not content_length:
+                print("Warning: Server did not report file size. Proceeding...")
+                return True
+
+            required_bytes = int(content_length) + SAFETY_BUFFER_BYTES
+            free_bytes = shutil.disk_usage(target_dir).free
+
+            if free_bytes < required_bytes:
+                print(f"Insufficient disk space: Need ~{required_bytes / (1024**3):.2f} GB, only {free_bytes / (1024**3):.2f} GB free.")
+                return False
+            return True
+    except Exception as e:
+        print(f"Could not verify remote file size ({e}). Attempting download anyway...")
+        return True
+
+def _download_with_progress(url: str, dest: Path) -> None:
+    req = _build_request(url, method="GET")
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        content_type = resp.headers.get("Content-Type", "").lower()
+        if "text/html" in content_type:
+            raise ValueError(f"URL returned an HTML webpage instead of a model binary (Content-Type: {content_type}).")
+
+        total_size = int(resp.headers.get("Content-Length", 0))
+        downloaded = 0
+        chunk_size = 1024 * 1024  # 1 MB chunks
+
+        with open(dest, "wb") as out_file:
+            while chunk := resp.read(chunk_size):
+                out_file.write(chunk)
+                downloaded += len(chunk)
+                if total_size > 0:
+                    percent = (downloaded / total_size) * 100
+                    filled = int(30 * downloaded // total_size)
+                    bar = "=" * filled + "-" * (30 - filled)
+                    print(f"\rDownloading: [{bar}] {percent:5.1f}% ({downloaded / (1024**2):.1f}/{total_size / (1024**2):.1f} MB)", end="", flush=True)
+    print()
+
+def resolve_model_path() -> Path:
+    config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    target_path = config.MODELS_DIR / config.MODEL_FILENAME
+
+    # 1. Exact configured model exists locally (and is a valid GGUF)
+    if config.MODEL_FILENAME and target_path.is_file():
+        if _is_valid_gguf(target_path):
+            print(f"Found configured model: {target_path}")
+            return target_path
+        else:
+            print(f"Warning: Local file '{target_path}' is corrupted/invalid. Removing...")
+            target_path.unlink()
+
+    # 2. Check disk space, download, and verify GGUF magic header
+        # 2. Check disk space, download, and verify GGUF magic header
+    if config.MODEL_FILENAME and config.MODEL_DOWNLOAD_URL:
+        if _has_enough_disk_space(config.MODEL_DOWNLOAD_URL, config.MODELS_DIR):
+            print(f"Fetching '{config.MODEL_FILENAME}'...")
+            temp_path = target_path.with_suffix(".tmp")
+            try:
+                _download_with_progress(config.MODEL_DOWNLOAD_URL, temp_path)
+
+                if not _is_valid_gguf(temp_path):
+                    raise ValueError("Downloaded file is not a valid GGUF model (missing GGUF magic header).")
+
+                temp_path.replace(target_path)
+                print(f"Download complete: {target_path}")
+                return target_path
+            except Exception as e:
+                print(f"\nDownload failed: {e}")
+                if temp_path.exists():
+                    temp_path.unlink()
+
+    # 3. Fallback to any existing valid .gguf model in the folder
+    for candidate in sorted(config.MODELS_DIR.glob("*.gguf")):
+        if _is_valid_gguf(candidate):
+            print(f"Falling back to local model: {candidate}")
+            return candidate
+
+    raise FileNotFoundError(
+        f"Model '{config.MODEL_FILENAME}' could not be found or downloaded, and no valid fallback .gguf files exist in '{config.MODELS_DIR}'."
+    )

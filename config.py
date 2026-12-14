@@ -1,0 +1,27 @@
+import os
+import shutil
+from pathlib import Path
+
+env_path = Path(".env")
+example_path = Path(".env.example")
+
+if not env_path.exists() and example_path.exists():
+    shutil.copy(example_path, env_path)
+    print("Created default .env file from .env.example")
+
+if env_path.exists():
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, val = line.split("=", 1)
+            os.environ.setdefault(key.strip(), val.strip())
+
+MODELS_DIR = Path(os.getenv("MODELS_DIR", "./models"))
+MODEL_FILENAME = os.getenv("MODEL_FILENAME", "Qwen3.5-4B-Q5_K_M.gguf")
+MODEL_DOWNLOAD_URL = os.getenv(
+    "MODEL_DOWNLOAD_URL",
+    "https://huggingface.co"
+)
+DOWNLOAD_API_TOKEN = os.getenv("DOWNLOAD_API_TOKEN", "")
+N_CTX = int(os.getenv("N_CTX", "4096"))
+N_GPU_LAYERS = int(os.getenv("N_GPU_LAYERS", "-1"))
