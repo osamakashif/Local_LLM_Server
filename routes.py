@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from schemas import ChatRequest, ChatResponse
-from model_loader import generate_chat_response
+from model_loader import generate_chat_response, generate_chat_stream
 
 router = APIRouter()
 
@@ -12,11 +13,21 @@ def health_check():
 def chat_endpoint(request: ChatRequest):
     try:
         formatted_messages = [msg.model_dump() for msg in request.messages]
+
+        if request.stream:
+            token_generator = generate_chat_stream(
+                messages=formatted_messages,
+                temperature=request.temperature,
+                max_tokens=request.max_tokens
+            )
+            return StreamingResponse(token_generator, media_type="text/plain")
+
         reply_text = generate_chat_response(
             messages=formatted_messages,
             temperature=request.temperature,
             max_tokens=request.max_tokens
         )
         return ChatResponse(reply=reply_text)
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
