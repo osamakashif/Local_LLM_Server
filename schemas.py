@@ -9,6 +9,7 @@ class ChatRequest(BaseModel):
     messages: List[ChatMessage]
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     max_tokens: int = Field(default=1024, gt=0)
+    stream: bool = Field(default=False)
 
 class ChatResponse(BaseModel):
     reply: str
