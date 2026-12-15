@@ -1,3 +1,5 @@
+"""HTTP routes implementing OpenAI-compatible model and chat completion endpoints."""
+
 import time
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse

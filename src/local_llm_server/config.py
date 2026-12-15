@@ -1,11 +1,15 @@
+"""Environment configuration loader with automatic .env bootstrapping."""
+
 import os
 import shutil
 from pathlib import Path
 
+# Resolve repository root (src/local_llm_server/config.py -> repo root)
 BASE_DIR = Path(__file__).resolve().parents[2]
 env_path = BASE_DIR / ".env"
 example_path = BASE_DIR / ".env.example"
 
+# Bootstrap a local .env from .env.example on first run
 if not env_path.exists() and example_path.exists():
     shutil.copy(example_path, env_path)
     print("Created default .env file from .env.example")
@@ -25,4 +29,4 @@ MODEL_DOWNLOAD_URL = os.getenv(
 )
 DOWNLOAD_API_TOKEN = os.getenv("DOWNLOAD_API_TOKEN", "")
 N_CTX = int(os.getenv("N_CTX", "4096"))
-N_GPU_LAYERS = int(os.getenv("N_GPU_LAYERS", "-1"))
+N_GPU_LAYERS = int(os.getenv("N_GPU_LAYERS", "-1"))  # -1 offloads all layers to GPU

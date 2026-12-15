@@ -1,13 +1,19 @@
+"""OpenAI-compatible Pydantic request and response schemas."""
+
 from typing import List, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatMessage(BaseModel):
     role: str = Field(..., examples=["user"])
-    content: Optional[str] = Field(default="", examples=["Write a basic Python function calculating factorials."])
+    content: Optional[str] = Field(
+        default="",
+        examples=["Write a basic Python function calculating factorials."]
+    )
 
 
 class ChatCompletionRequest(BaseModel):
+    # Ignore extra OpenAI SDK parameters (e.g., presence_penalty, user) without failing validation
     model_config = ConfigDict(extra="ignore")
 
     model: Optional[str] = Field(default=None)
