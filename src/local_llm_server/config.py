@@ -2,8 +2,9 @@ import os
 import shutil
 from pathlib import Path
 
-env_path = Path(".env")
-example_path = Path(".env.example")
+BASE_DIR = Path(__file__).resolve().parents[2]
+env_path = BASE_DIR / ".env"
+example_path = BASE_DIR / ".env.example"
 
 if not env_path.exists() and example_path.exists():
     shutil.copy(example_path, env_path)
@@ -16,7 +17,7 @@ if env_path.exists():
             key, val = line.split("=", 1)
             os.environ.setdefault(key.strip(), val.strip())
 
-MODELS_DIR = Path(os.getenv("MODELS_DIR", "./models"))
+MODELS_DIR = Path(os.getenv("MODELS_DIR", BASE_DIR / "models"))
 MODEL_FILENAME = os.getenv("MODEL_FILENAME", "Qwen3.5-4B-Q5_K_M.gguf")
 MODEL_DOWNLOAD_URL = os.getenv(
     "MODEL_DOWNLOAD_URL",

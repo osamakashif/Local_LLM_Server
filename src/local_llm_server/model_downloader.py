@@ -1,7 +1,7 @@
 import shutil
 import urllib.request
 from pathlib import Path
-import config
+import local_llm_server.config as config
 
 SAFETY_BUFFER_BYTES = 500 * 1024 * 1024  # 500 MB free space buffer
 GGUF_FILE_SIGNATURE = b"GGUF"
