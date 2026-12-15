@@ -1,9 +1,11 @@
+"""Automated GGUF model downloader with disk-space checks and header validation."""
+
 import shutil
 import urllib.request
 from pathlib import Path
 from local_llm_server import config
 
-SAFETY_BUFFER_BYTES = 500 * 1024 * 1024  # 500 MB free space buffer
+SAFETY_BUFFER_BYTES = 500 * 1024 * 1024  # Leave 500 MB free space buffer on disk
 GGUF_FILE_SIGNATURE = b"GGUF"
 
 def _build_request(url: str, method: str = "GET") -> urllib.request.Request:
@@ -13,6 +15,7 @@ def _build_request(url: str, method: str = "GET") -> urllib.request.Request:
     return urllib.request.Request(url, headers=headers, method=method)
 
 def _is_valid_gguf(file_path: Path) -> bool:
+    """Verify the 4-byte GGUF magic header to catch truncated or invalid files."""
     try:
         with open(file_path, "rb") as f:
             return f.read(4) == GGUF_FILE_SIGNATURE
@@ -42,6 +45,7 @@ def _has_enough_disk_space(url: str, target_dir: Path) -> bool:
 def _download_with_progress(url: str, dest: Path) -> None:
     req = _build_request(url, method="GET")
     with urllib.request.urlopen(req, timeout=30) as resp:
+        # Guard against gated/missing Hugging Face URLs returning an HTML login or 404 page
         content_type = resp.headers.get("Content-Type", "").lower()
         if "text/html" in content_type:
             raise ValueError(f"URL returned an HTML webpage instead of a model binary (Content-Type: {content_type}).")
@@ -65,7 +69,7 @@ def resolve_model_path() -> Path:
     config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
     target_path = config.MODELS_DIR / config.MODEL_FILENAME
 
-    # 1. Exact configured model exists locally (and is a valid GGUF)
+    # 1. Reuse existing local model if it passes GGUF header verification
     if config.MODEL_FILENAME and target_path.is_file():
         if _is_valid_gguf(target_path):
             print(f"Found configured model: {target_path}")
@@ -74,7 +78,7 @@ def resolve_model_path() -> Path:
             print(f"Warning: Local file '{target_path}' is corrupted/invalid. Removing...")
             target_path.unlink()
 
-    # 2. Check disk space, download, and verify GGUF magic header
+    # 2. Download to a .tmp staging file and atomically promote only after GGUF verification
     if config.MODEL_FILENAME and config.MODEL_DOWNLOAD_URL:
         if _has_enough_disk_space(config.MODEL_DOWNLOAD_URL, config.MODELS_DIR):
             print(f"Fetching '{config.MODEL_FILENAME}'...")
@@ -93,7 +97,7 @@ def resolve_model_path() -> Path:
                 if temp_path.exists():
                     temp_path.unlink()
 
-    # 3. Fallback to any existing valid .gguf model in the folder
+    # 3. Fallback to any valid .gguf file already present in MODELS_DIR
     for candidate in sorted(config.MODELS_DIR.glob("*.gguf")):
         if _is_valid_gguf(candidate):
             print(f"Falling back to local model: {candidate}")
