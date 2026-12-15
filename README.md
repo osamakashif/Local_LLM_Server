@@ -76,17 +76,74 @@ local-llm-server/
 
 * `GET /health` — Check if the server is online
 * `GET /v1/models` — View the currently loaded model
-* `POST /v1/chat/completions` — Generate a chat reply (`"stream": true` or `false`)
+* `POST /v1/chat/completions` — Generate an OpenAI-compatible chat completion (`"stream": true` for SSE or `false` for JSON)
 * `GET /docs` — Interactive Swagger API documentation
 
-### Example Request
 
-**Windows (`cmd.exe`):**
-```cmd
-curl -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"Hello!\"}],\"stream\":false}"
+### 1. Standard `curl` Commands (Full OpenAI JSON Response)
+
+* **Windows (`cmd.exe`):**
+  ```cmd
+  curl -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d "{\"model\":\"local-model\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello!\"}],\"stream\":false}"
+  ```
+
+* **Linux / macOS / Git Bash:**
+  ```bash
+  curl -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d '{"model":"local-model","messages":[{"role":"user","content":"Hello!"}],"stream":false}'
+  ```
+
+**Example JSON Response (`"stream": false`):**
+```json
+{
+  "id": "chatcmpl-1234567890",
+  "object": "chat.completion",
+  "created": 1734260000,
+  "model": "Qwen3.5-4B-Q5_K_M.gguf",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Hello! How can I help you today?"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12,
+    "completion_tokens": 9,
+    "total_tokens": 21
+  }
+}
 ```
 
-**Linux / macOS / Git Bash:**
-```bash
-curl -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hello!"}],"stream":false}'
-```
+### 2. Direct CLI One-Liners (Prints Reply Text Only)
+
+#### Non-Streaming (`"stream": false`)
+
+* **Windows (`cmd.exe` with `curl` + Python):**
+  ```cmd
+  curl -s -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"Hello!\"}]}" | python -X utf8 -c "import sys, json; print(json.load(sys.stdin)['choices'][0]['message']['content'])"
+  ```
+
+* **Windows PowerShell (`Invoke-RestMethod`):**
+  ```powershell
+  (Invoke-RestMethod -Uri http://localhost:8000/v1/chat/completions -Method Post -ContentType "application/json" -Body '{"messages":[{"role":"user","content":"Hello!"}]}').choices[0].message.content
+  ```
+
+* **Linux / macOS (`curl` + `jq`):**
+  ```bash
+  curl -s -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hello!"}]}' | jq -r '.choices[0].message.content'
+  ```
+
+  #### Streaming (`"stream": true`)
+  
+* **Windows (`cmd.exe` with `curl -N` + Python):**
+  ```cmd
+  curl -N -s -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"Explain recursion in three short sentences.\"}],\"stream\":true}" | python -X utf8 -c "import sys, json; [print(json.loads(l[6:])['choices'][0]['delta'].get('content', ''), end='', flush=True) for l in sys.stdin if l.startswith('data: ') and l.strip() != 'data: [DONE]']; print()"
+  ```
+
+* **Linux / macOS / Git Bash (`curl -N` + Python):**
+  ```bash
+  curl -N -s -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Explain recursion in three short sentences."}],"stream":true}' | python3 -c "import sys, json; [print(json.loads(l[6:])['choices'][0]['delta'].get('content', ''), end='', flush=True) for l in sys.stdin if l.startswith('data: ') and l.strip() != 'data: [DONE]']; print()"
+  ```
