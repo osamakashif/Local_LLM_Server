@@ -1,7 +1,7 @@
 import shutil
 import urllib.request
 from pathlib import Path
-import local_llm_server.config as config
+from local_llm_server import config
 
 SAFETY_BUFFER_BYTES = 500 * 1024 * 1024  # 500 MB free space buffer
 GGUF_FILE_SIGNATURE = b"GGUF"
@@ -75,7 +75,6 @@ def resolve_model_path() -> Path:
             target_path.unlink()
 
     # 2. Check disk space, download, and verify GGUF magic header
-        # 2. Check disk space, download, and verify GGUF magic header
     if config.MODEL_FILENAME and config.MODEL_DOWNLOAD_URL:
         if _has_enough_disk_space(config.MODEL_DOWNLOAD_URL, config.MODELS_DIR):
             print(f"Fetching '{config.MODEL_FILENAME}'...")

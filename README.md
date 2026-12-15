@@ -7,14 +7,19 @@ A lightweight, OpenAI-compatible local LLM server powered by **FastAPI** and **`
 ```text
 local-llm-server/
 ├── models/
-├── src/local_llm_server/
-│   ├── __init__.py
-│   ├── main.py
-│   ├── config.py
-│   ├── routes.py
-│   ├── schemas.py
-│   ├── model_loader.py
-│   └── model_downloader.py
+├── src/
+│   └── local_llm_server/
+│       ├── __init__.py
+│       ├── main.py
+│       ├── config.py
+│       ├── api/
+│       │   ├── __init__.py
+│       │   ├── routes.py
+│       │   └── schemas.py
+│       └── inference/
+│           ├── __init__.py
+│           ├── model_loader.py
+│           └── model_downloader.py
 ├── .env.example
 ├── .gitignore
 ├── README.md
@@ -28,10 +33,10 @@ local-llm-server/
 | :--- | :--- |
 | `main.py` | FastAPI app entry point |
 | `config.py` | Environment settings & `.env` loader |
-| `routes.py` | API endpoints (`/health`, `/v1/models`, `/v1/chat/completions`) |
-| `schemas.py` | Pydantic request/response models |
-| `model_loader.py` | Model loading, thread lock, and generation |
-| `model_downloader.py` | GGUF verification & HTTP downloader |
+| `api/routes.py` | API endpoints (`/health`, `/v1/models`, `/v1/chat/completions`) |
+| `api/schemas.py` | Pydantic request/response models |
+| `inference/model_loader.py` | Model loading, thread lock, and generation |
+| `inference/model_downloader.py` | GGUF verification & HTTP downloader |
 | `models/` | Auto-created directory for `.gguf` weights |
 
 </details>
