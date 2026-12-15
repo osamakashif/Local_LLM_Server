@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from routes import router
+from local_llm_server.api.routes import router
 
 app = FastAPI(title="Local LLM Server")
 

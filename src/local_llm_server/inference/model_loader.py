@@ -1,8 +1,8 @@
 import threading
 from typing import Iterator
 from llama_cpp import Llama
-import config
-from model_downloader import resolve_model_path
+from local_llm_server import config
+from local_llm_server.inference.model_downloader import resolve_model_path
 
 model_lock = threading.Lock()
 model_path = resolve_model_path()

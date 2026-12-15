@@ -1,7 +1,11 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
-from schemas import ChatRequest, ChatResponse
-from model_loader import ACTIVE_MODEL_NAME, generate_chat_response, generate_chat_stream
+from local_llm_server.api.schemas import ChatRequest, ChatResponse
+from local_llm_server.inference.model_loader import (
+    ACTIVE_MODEL_NAME,
+    generate_chat_response,
+    generate_chat_stream,
+)
 
 router = APIRouter()
 
