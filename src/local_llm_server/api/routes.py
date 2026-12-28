@@ -3,6 +3,7 @@
 import time
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
+from local_llm_server import __version__
 from local_llm_server.api.schemas import (
     ChatCompletionRequest,
     ChatCompletionResponse,
@@ -17,11 +18,21 @@ router = APIRouter()
 SERVER_START_TIME = int(time.time())
 
 @router.get("/health")
-def health_check():
-    return {"status": "online"}
+def health_check() -> dict[str, str]:
+    """Check whether the API server is online and return its version.
+
+    Returns:
+        A dictionary containing the server status and current package version.
+    """
+    return {"status": "online", "version": __version__}
 
 @router.get("/v1/models")
-def list_models():
+def list_models() -> dict:
+    """List the currently loaded local GGUF model in OpenAI format.
+
+    Returns:
+        An OpenAI-compatible model list payload containing the active model ID, creation timestamp, and ownership metadata.
+    """
     return {
         "object": "list",
         "data": [
@@ -37,6 +48,17 @@ def list_models():
 
 @router.post("/v1/chat/completions", response_model=ChatCompletionResponse)
 def chat_endpoint(request: ChatCompletionRequest):
+    """Generate a chat completion in standard JSON or Server-Sent Events (SSE) mode.
+
+    Args:
+        request: Validated OpenAI-compatible chat completion parameters.
+
+    Returns:
+        A `StreamingResponse` yielding `text/event-stream` chunks when `request.stream` is True, or a complete `ChatCompletionResponse` dictionary otherwise.
+
+    Raises:
+        HTTPException: If an unexpected error occurs during model inference.
+    """
     try:
         formatted_messages = [msg.model_dump(exclude_none=True) for msg in request.messages]
 
