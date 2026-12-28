@@ -1,4 +1,8 @@
-"""Environment configuration loader with automatic .env bootstrapping."""
+"""Environment configuration.
+
+Resolves the repository root directory, copies `.env.example` to `.env` if no
+`.env` file exists yet, and loads the environment variables.
+"""
 
 import os
 import shutil
@@ -29,4 +33,4 @@ MODEL_DOWNLOAD_URL = os.getenv(
 )
 DOWNLOAD_API_TOKEN = os.getenv("DOWNLOAD_API_TOKEN", "")
 N_CTX = int(os.getenv("N_CTX", "4096"))
-N_GPU_LAYERS = int(os.getenv("N_GPU_LAYERS", "-1"))  # -1 offloads all layers to GPU
+N_GPU_LAYERS = int(os.getenv("N_GPU_LAYERS", "0"))  # 0 = CPU only, -1 = offload all layers to GPU

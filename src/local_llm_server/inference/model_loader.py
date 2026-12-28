@@ -1,4 +1,8 @@
-"""Singleton GGUF model loader and thread-safe OpenAI completion generators."""
+"""Singleton GGUF model loader and thread-safe OpenAI completion generators.
+
+Loads the resolved GGUF model into memory once at startup and synchronizes
+access across concurrent HTTP requests using a threading lock.
+"""
 
 import json
 import threading
@@ -31,6 +35,19 @@ def generate_chat_response(
     max_tokens: Optional[int] = 1024,
     stop: Optional[Union[str, list[str]]] = None,
 ) -> dict[str, Any]:
+    """Generate a single non-streaming OpenAI-compatible chat completion.
+
+    Args:
+        messages: List of role/content message dictionaries.
+        temperature: Sampling temperature between 0.0 and 2.0.
+        top_p: Nucleus sampling probability threshold.
+        max_tokens: Maximum number of tokens to generate.
+        stop: Optional stop sequence or list of stop sequences.
+
+    Returns:
+        An OpenAI-compatible chat completion response dictionary with `model`
+        populated to `ACTIVE_MODEL_NAME`.
+    """
     with model_lock:
         response = llm.create_chat_completion(
             messages=messages,
@@ -51,6 +68,22 @@ def generate_chat_stream(
     max_tokens: Optional[int] = 1024,
     stop: Optional[Union[str, list[str]]] = None,
 ) -> Iterator[str]:
+    """Stream Server-Sent Events (SSE) chunks for a chat completion request.
+
+    Holds `model_lock` for the duration of the stream so concurrent requests
+    cannot interleave tokens on the underlying `llama.cpp` context.
+
+    Args:
+        messages: List of role/content message dictionaries.
+        temperature: Sampling temperature between 0.0 and 2.0.
+        top_p: Nucleus sampling probability threshold.
+        max_tokens: Maximum number of tokens to generate.
+        stop: Optional stop sequence or list of stop sequences.
+
+    Yields:
+        SSE-formatted strings (`"data: <json>\\n\\n"`) followed by
+        `"data: [DONE]\\n\\n"` when generation finishes.
+    """
     # Keep the model locked until the entire stream finishes so concurrent requests don't clash
     with model_lock:
         stream = llm.create_chat_completion(
