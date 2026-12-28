@@ -23,7 +23,9 @@ local-llm-server/
 ├── .env.example
 ├── .gitignore
 ├── README.md
-└── requirements.txt
+├── requirements.txt
+├── requirements-precompiled-cpu.txt
+└── requirements-precompiled-cuda.txt
 ```
 
 <details>
@@ -50,10 +52,25 @@ local-llm-server/
    # Linux/macOS: source .venv/bin/activate
    ```
 
-2. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+2. **Install dependencies (choose the option that matches your hardware):**
+
+  * **Option A - Standard CPU (Recommended, pre-compiled):**
+    ```bash
+    pip install -r requirements-precompiled-cpu.txt
+    ```
+    *(Requires Python 3.10+. Installs pre-built binary wheels with no C++ compiler required.)*
+
+  * **Option B - NVIDIA GPU (Pre-compiled CUDA 12.4):**
+    ```bash
+    pip install -r requirements-precompiled-cuda.txt
+    ```
+    *(Requires Python 3.10+. Installs pre-built binary wheels with no C++ compiler required. If you use CUDA 12.1 or 12.5, replace `cu124` with `cu121` or `cu125` in `requirements-precompiled-cuda.txt` before installing.)*
+
+  * **Option C - Compile from Source (Latest version / Apple Silicon Metal / Custom):**
+    ```bash
+    pip install -r requirements.txt
+    ```
+    *(Requires a local C/C++ compiler such as MSVC/CMake on Windows, Xcode Command Line Tools on macOS, or `build-essential` on Linux. To enable hardware acceleration when compiling from source, set `CMAKE_ARGS` before installing - for example: `CMAKE_ARGS="-DGGML_METAL=on" pip install -r requirements.txt` on macOS.)*
 
 3. **Run the server:**
    ```bash
@@ -70,14 +87,16 @@ local-llm-server/
 | `MODEL_DOWNLOAD_URL` | `https://huggingface.co...` | Direct download URL for the model |
 | `DOWNLOAD_API_TOKEN` | *(empty)* | Optional Bearer token for gated models |
 | `N_CTX` | `4096` | Context window size |
-| `N_GPU_LAYERS` | `-1` | Layers to offload to GPU (`-1` = all, `0` = CPU only) |
+| `N_GPU_LAYERS` | `0` | Layers to offload to GPU (`0` = CPU only, `-1` = All layers) |
+
+> **GPU Users:** If you installed `requirements-precompiled-cuda.txt` or compiled with GPU support, set `N_GPU_LAYERS=-1` in your `.env` file to offload model layers to your GPU.
 
 ## API Endpoints
 
-* `GET /health` — Check if the server is online
-* `GET /v1/models` — View the currently loaded model
-* `POST /v1/chat/completions` — Generate an OpenAI-compatible chat completion (`"stream": true` for SSE or `false` for JSON)
-* `GET /docs` — Interactive Swagger API documentation
+* `GET /health` - Check if the server is online
+* `GET /v1/models` - View the currently loaded model
+* `POST /v1/chat/completions` - Generate an OpenAI-compatible chat completion (`"stream": true` for SSE or `false` for JSON)
+* `GET /docs` - Interactive Swagger API documentation
 
 
 ### 1. Standard `curl` Commands (Full OpenAI JSON Response)
